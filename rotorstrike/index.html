@@ -19,8 +19,15 @@ button.on,#nx,#rs{background:#9dff6a;color:#082}
 .card{width:210px;margin:6px;padding:10px 12px;border:1px solid #9dff6a;background:rgba(0,0,0,.45);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:3px}
 .card:hover{background:rgba(157,255,106,.18)}.card.lk{opacity:.4;cursor:default}.card span{color:#ffd23f;font-size:12px}.card small{font-size:12px;opacity:.85}.card i{color:#9dff6a;font-style:normal}
 .help{font-size:12px;opacity:.85;max-width:760px}
+#cinema{position:fixed;inset:0;z-index:20;display:none;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 24%,transparent 66%,rgba(0,0,0,.62))}
+#cinema .ctitle{position:absolute;top:7%;left:0;right:0;text-align:center;font:700 12px monospace;letter-spacing:5px;color:#d8f2d4;text-shadow:0 2px 6px #000}
+#cinema .cradio{position:absolute;top:15%;left:7%;max-width:560px;padding:9px 13px;border-left:3px solid #9dff6a;background:rgba(0,0,0,.52);font:14px/1.5 monospace;color:#e9f4e7;text-shadow:0 1px 3px #000}
+#cinema .ccaption{position:absolute;bottom:9%;left:8%;right:8%;text-align:center;font:700 18px/1.45 monospace;color:#fff;text-shadow:0 2px 5px #000,0 0 12px #000}
+#cinema button{position:absolute;right:18px;bottom:18px;pointer-events:auto;background:rgba(0,0,0,.65);border-color:#d8f2d4;color:#fff}
+#cinema .cbar{position:absolute;bottom:0;left:0;height:3px;width:100%;background:#fff2}
+#cinema .cbar i{display:block;height:100%;width:0;background:#9dff6a}
 </style></head><body>
-<div id="hud"></div><div id="x"></div><div id="msg"></div><div id="hit"></div>
+<div id="hud"></div><div id="x"></div><div id="msg"></div><div id="hit"></div><div id="cinema"><div class="ctitle" id="ctitle"></div><div class="cradio" id="cradio"></div><div class="ccaption" id="ccaption"></div><button id="skipcin">SKIP INTRO  [ENTER]</button><div class="cbar"><i id="cprogress"></i></div></div>
 <div id="nav"><div>BASE <span id="t1"></span><b id="a1">&#9650;</b></div><div id="r2"><span id="l2">CIVILIAN</span> <span id="t2"></span><b id="a2">&#9650;</b></div></div>
 <div id="menu" class="scr" style="display:flex"><h1>ROTOR STRIKE</h1>
 <div id="dif">Difficulty: <button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button></div>
@@ -42,19 +49,23 @@ let OX=0,OZ=0;const fbm=(x,y)=>{x+=OX;y+=OZ;return vn(x*.004,y*.004)*.6+vn(x*.01
 // ===================== LEVELS (edit/add here) =====================
 const LEVELS=[
 {n:'Green Hell',track:'music.mp3',tag:'RESCUE',m:'rescue',b:'jungle',seed:1,camps:8,vills:6,brief:'Rescue the civilians and destroy the hostile camps. The mission ends when all civilians are saved or all hostiles are gone.'},
-{n:'Iron Archipelago',track:'music2.mp3',tag:'DESTROY',m:'destroy',b:'islands',seed:7,camps:7,vills:0,tg:4,carrier:1,brief:'Operate from the carrier. Destroy all 4 red-marked radar stations. Use missiles.'},
-{n:'Dust Run',track:'music.mp3',tag:'EVACUATION',m:'evac',b:'desert',seed:13,camps:7,vills:6,time:480,brief:'Evacuate the villages before time runs out. Save enough civilians to meet the quota.'},
-{n:'Night Watch',track:'music2.mp3',tag:'DEFEND',m:'defend',b:'jungle',night:1,seed:21,camps:0,vills:0,time:210,brief:'Night raid! Hold the base for 3:30. Raiders hit it from every side. Your searchlight is on.'}];
+{n:'Iron Archipelago',track:'music3.mp3',tag:'DESTROY',m:'destroy',b:'islands',seed:7,camps:7,vills:0,tg:4,carrier:1,brief:'Operate from the carrier. Destroy all 4 red-marked radar stations. Use missiles.'},
+{n:'Dust Run',track:'music2.mp3',tag:'EVACUATION',m:'evac',b:'desert',seed:13,camps:7,vills:6,time:480,brief:'Evacuate the villages before time runs out. Save enough civilians to meet the quota.'},
+{n:'Night Watch',track:'music.mp3',tag:'DEFEND',m:'defend',b:'jungle',night:1,seed:21,camps:0,vills:0,time:210,brief:'Night raid! Hold the base for 3:30. Raiders hit it from every side. Your searchlight is on.'},
+{n:'Whiteout',track:'music3.mp3',tag:'SABOTAGE',m:'bunker',b:'snow',seed:33,camps:0,vills:0,brief:'Fly low through the mountain valleys. Clear the ridge, destroy the hidden bunker with your single rocket, then escape using guns only.'}];
 const BI={
 jungle:{sky:0xaed1a0,fog:[120,1250],hemi:[0xe6ffd8,0x3a5a2a,.9],sun:[0xfff0c0,.85],wat:0x2f7a8a,pal:[0x2e6b2a,0x3a7d30,0x2a5a26,0x4a8a38],low:0x9a8a5a,rock:0x6f6a60,rl:110,sl:240,mil:0x4a5a2a},
 islands:{sky:0x9fd0f0,fog:[200,1500],hemi:[0xdcefff,0x4a7a5a,.95],sun:[0xfff6dd,.95],wat:0x1f6fb0,pal:[0x4a9a3a,0x5aaa44,0x3f8a34],low:0xe2d49a,rock:0x7d7a75,rl:70,sl:9e3,mil:0x56664a},
-desert:{sky:0xe8c99a,fog:[150,1400],hemi:[0xfff0d0,0x9a7a4a,1],sun:[0xffe0a0,1],wat:0,pal:[0xd8b878,0xcfa968,0xe0c488,0xc89a58],low:0xd8b878,rock:0xa5714a,rl:75,sl:9e3,mil:0x8a7448}};
+desert:{sky:0xe8c99a,fog:[150,1400],hemi:[0xfff0d0,0x9a7a4a,1],sun:[0xffe0a0,1],wat:0,pal:[0xd8b878,0xcfa968,0xe0c488,0xc89a58],low:0xd8b878,rock:0xa5714a,rl:75,sl:9e3,mil:0x8a7448},
+snow:{sky:0x9bb8d0,fog:[150,1250],hemi:[0xe8f4ff,0x526273,.95],sun:[0xfff5e5,1.05],wat:0,pal:[0xe8eef3,0xd5e0e9,0xf4f7fa,0xc9d5df],low:0xe7eef4,rock:0x788997,rl:48,sl:115,mil:0x414d59}};
 // ==================================================================
 let L=LEVELS[0],LI=0,OL=0x4a5a2a,baseR=40;
 const RIVER=z=>250+120*Math.sin(z*.006+L.seed);
+const SNOW_PATH=z=>145*Math.sin(z*.0058)+55*Math.sin(z*.012+.6);
 function raw(x,z){const mm=ss(cl((Math.hypot(x,z)-300)/400,0,1)),b=L.b;let h;
 if(b=='islands')h=Math.max(-30,(fbm(x,z)-.56)*300+(vn((x+OX)*.02,(z+OZ)*.02)-.5)*24);
 else if(b=='desert'){const n=fbm(x*1.3+500,z*1.3);h=6+fbm(x,z)*40+vn((x+OX)*.04,(z+OZ)*.04)*6+ss(cl((n-.55)*10,0,1))*55+mm*vn((x+OX)*.006+9,(z+OZ)*.006)*180}
+else if(b=='snow'){const d=Math.abs(x-SNOW_PATH(z)),wall=Math.max(0,1-Math.abs(d-170)/145),outer=Math.max(0,1-Math.abs(d-365)/210),ridge=Math.exp(-Math.pow((z+420)/43,2));h=9+fbm(x,z)*15+wall*(125+vn(x*.01,z*.01)*35)+outer*(95+vn(x*.006,z*.006)*45)+ridge*(175+Math.max(0,1-d/520)*45);}
 else{h=fbm(x,z)*100-20+mm*(vn((x+OX)*.006+9,(z+OZ)*.006)*260+(1-Math.abs(2*vn((x+OX)*.016,(z+OZ)*.016)-1))*90);const rd=Math.abs(x-RIVER(z));if(rd<70)h=lerp(-6,h,ss(cl((rd-14)/56,0,1)))}
 return h}
 const Z=[];let camps=[],vills=[];
@@ -81,7 +92,7 @@ function mkHeli(c){const g=new T.Group(),r=new T.Group();g.add(bx(2.4,2,5,c,0,0,
 r.position.y=1.8;r.add(bx(11,.08,.5,0x222222,0,0,0),bx(.5,.08,11,0x222222,0,0,0));g.add(r);g.rot=r;g.rotation.order='YXZ';return g}
 const heliM=mkHeli(0x3b5d3a);scene.add(heliM);
 function figure(sh,hat){const g=new T.Group();g.add(bx(.7,1.1,.4,sh,0,.95,0),bx(.45,.45,.45,0xe0b090,0,1.7,0),bx(.6,.7,.35,0x333333,0,.35,0));if(hat)g.add(bx(.55,.2,.55,hat,0,1.95,0),bx(.12,.12,1,0x222222,.3,1.1,-.5));return g}
-const TY={sold:{r:150,cd:.5,dmg:3,sp:150,pts:50},jeep:{r:200,cd:.3,dmg:4,sp:170,pts:100},tank:{r:320,cd:3,dmg:16,sp:120,pts:250},aa:{r:350,cd:.45,dmg:6,sp:200,pts:150},heli:{r:330,cd:.3,dmg:5,sp:190,pts:300}};
+const TY={sold:{r:150,cd:.5,dmg:3,sp:150,pts:50},jeep:{r:200,cd:.3,dmg:4,sp:170,pts:100},tank:{r:320,cd:3,dmg:16,sp:120,pts:250},aa:{r:350,cd:.45,dmg:6,sp:200,pts:150},heli:{r:330,cd:.3,dmg:5,sp:190,pts:300},bunker:{r:0,cd:99,dmg:0,sp:0,pts:1000}};
 function mkSold(x,z,cp){const g=figure(OL,0x2b3a1a);g.position.set(x,H(x,z),z);return reg(g,'sold','e',1,.5,1,.5,1,[OL,0xe0b090],{cp,tx:x,tz:z})}
 function mkJeep(cp){const g=new T.Group();g.add(bx(4.4,.9,2,OL,0,.65,0),bx(2.2,.8,1.8,0x2b3a1a,-.2,1.5,0),bx(4,.5,2.2,0x111111,0,.25,0),bx(.2,.2,1.2,0x222222,1,2,0));
 return reg(g,'jeep','e',3,2.3,1,2.3,1,[OL,0x2b3a1a,0x111111],{cp,a:R()*6.28,dir:R()<.5?-1:1,rad:16+R()*4})}
@@ -98,9 +109,28 @@ let TOT_C=0,TOT_E=0,TGT=0,tgtLeft=0,quota=0,tleft=0,baseHP=150,waveT=8,pwT=20;
 const BASE={x:0,z:0},BP=new T.Vector3();
 const pos=new T.Vector3(0,10,20),vel=new T.Vector3();
 let score=0,kills=0,lost=0,saved=0,cargo=0,hp=100,gl=1,ft=0,over=0,inv=0;
-function spawnP(){return new T.Vector3(0,G(0,0)+(L.carrier?10:8),20)}
+function spawnP(){if(L.m=='bunker'){const x=SNOW_PATH(690);return new T.Vector3(x,G(x,690)+8,690)}return new T.Vector3(0,G(0,0)+(L.carrier?10:8),20)}
 function carrier(){const g=new T.Group();g.add(bx(32,16,140,0x5c636b,0,4,0),bx(30,.3,138,0x3d4348,0,12.15,0),bx(1,.1,110,0xffffff,0,12.35,0),bx(26,.12,.8,0xffe066,0,12.35,-30),bx(10,.12,10,0xffe066,0,12.35,10),bx(9,13,16,0x7a828a,11,18.5,-10),bx(.6,8,.6,0x333333,11,31,-10),bx(6,.3,.3,0x333333,11,33,-10),bx(5,1,8,0x4a5058,-8,13,30),bx(5,1,8,0x4a5058,-8,13,42),bx(5,1,8,0x4a5058,8,13,38));return g}
 function groundBase(){const g=new T.Group();g.add(bx(30,.4,30,0x66686a,0,.2,0),bx(14,.45,2,0xffe066,0,.25,0),bx(2,.45,14,0xffe066,0,.25,0),bx(.4,12,.4,0x333333,20,6,0),bx(3,2,.2,0x2a66cc,21.5,10.5,0),bx(10,5,7,OL,-26,2.5,-10),bx(10,5,7,OL,-26,2.5,10),bx(4,2,4,0x8a6a3a,22,1,15));g.position.y=H(0,0);return g}
+let bunkerMission={phase:'approach',gate:0,lock:0,rocket:1,target:null,start:null,markers:[],ridgeTop:0,missileFired:0};
+function buildBunkerMission(){
+const startX=SNOW_PATH(690),startY=G(startX,690)+8;
+const gates=[520,270,20,-230].map(z=>({x:SNOW_PATH(z),z}));
+const rings=[];
+for(const q of gates){const r=new T.Mesh(new T.TorusGeometry(13,1.2,7,28),new T.MeshLambertMaterial({color:0x74e7ff,emissive:0x16445a}));r.position.set(q.x,H(q.x,q.z)+17,q.z);add(r);rings.push(r)}
+const exit=new T.Mesh(new T.TorusGeometry(18,1.8,7,32),new T.MeshLambertMaterial({color:0x9dff6a,emissive:0x244c18}));exit.position.set(startX,G(startX,690)+22,690);add(exit);
+const ridgeX=SNOW_PATH(-420),ridgeTop=H(ridgeX,-420);
+mkAA(SNOW_PATH(-420)-135,-420);mkAA(SNOW_PATH(-420)+135,-420);
+const bxr=new T.Group();
+// A low-profile reinforced command bunker embedded into the far valley wall.
+bxr.add(bx(32,9,28,0x525d68,0,4,0),bx(25,2,22,0x303b46,0,9,-1),bx(11,5,1.4,0x1c2730,0,4,-14.6),bx(4,4,.5,0x79838c,-7,4,-15.5),bx(4,4,.5,0x79838c,7,4,-15.5));
+const beacon=new T.Mesh(new T.ConeGeometry(2.5,7,6),new T.MeshBasicMaterial({color:0xff3028}));beacon.position.set(0,15,0);bxr.add(beacon);
+const bz=-590,bx_=SNOW_PATH(bz);bxr.position.set(bx_,H(bx_,bz),bz);bxr.visible=false;
+const target=reg(bxr,'bunker','t',3,18,9,17,6,[0x525d68,0x303b46],{missionTarget:1});
+// The extraction marker and route gates are visual landmarks, not mandatory precision landings.
+const cp={x:bx_,z:bz};
+return {phase:'approach',gate:0,lock:0,rocket:1,target,start:new T.Vector3(startX,startY,690),exit,rings,gates,ridgeTop,ridgeZ:-420,missileFired:0,enemyCP:cp};
+}
 function drop(x,z){const t=R()<.55?'hp':'fp',g=new T.Group();g.add(new T.Mesh(B,bm(t=='hp'?0x39ff6a:0xffa520)),bx(.5,1.9,.5,0xffffff,0,0,0));g.scale.setScalar(1.5);g.position.set(x,H(x,z)+3,z);scene.add(g);PU.push({g,t})}
 function veg(b){const d=new T.Object3D(),c=new T.Color(),lm=()=>new T.MeshLambertMaterial({flatShading:true}),NT=3200,NI=4200,NC=900,NR=800,
 tr=new T.InstancedMesh(B,lm(),NT),ci=new T.InstancedMesh(ICO,lm(),NI),cn=new T.InstancedMesh(CONEG,lm(),NC),rk=new T.InstancedMesh(ICO,lm(),NR);let nt=0,ni=0,nc=0,nr=0;
@@ -141,7 +171,8 @@ for(let q=0;q<3;q++){col[(k+q)*3]=c.r;col[(k+q)*3+1]=c.g;col[(k+q)*3+2]=c.b}}
 tg.computeVertexNormals();tg.setAttribute('color',new T.BufferAttribute(col,3));const t=new T.Mesh(tg,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));t.frustumCulled=false;t.userData.g=1;add(t);
 if(b.wat){const w=new T.Mesh(new T.PlaneGeometry(1700,1700).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:b.wat,transparent:true,opacity:L.b=='islands'?.9:.82}));w.userData.g=1;add(w)}}
 veg(b);
-add(L.carrier?carrier():groundBase());BP.set(0,G(0,0)+3,0);BL.position.set(0,G(0,0)+14,0);
+if(L.m=='bunker')bunkerMission=buildBunkerMission();
+if(L.m!='bunker')add(L.carrier?carrier():groundBase());BP.set(0,G(0,0)+3,0);BL.position.set(0,G(0,0)+14,0);
 if(L.night){const sp=new Float32Array(900);for(let k=0;k<300;k++){const a=R()*6.28,e=R()*1.3+.1;sp[k*3]=Math.cos(a)*Math.cos(e)*1500;sp[k*3+1]=Math.sin(e)*1500;sp[k*3+2]=Math.sin(a)*Math.cos(e)*1500}
 const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(sp,3));const st=new T.Points(pg,new T.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,fog:false}));st.userData.g=1;add(st);
 for(const[x,z]of[[-14,-14],[14,-14],[-14,14],[14,14]]){const k=new T.Mesh(ICO,bm(0xffee88));k.scale.setScalar(.8);k.position.set(x,G(0,0)+1.2,z);add(k)}}
@@ -158,7 +189,7 @@ const q=new T.Mesh(ICO,bm(0xffee55));q.scale.setScalar(.25);q.position.y=2.7;g.a
 if(L.m!='defend')for(let k=0;k<10;k++){const x=(R()-.5)*1500,z=(R()-.5)*1500;if(H(x,z)>1)drop(x,z)}
 TOT_C=E.filter(e=>e.team=='c').length;TOT_E=E.filter(e=>e.team=='e').length;TGT=tgtLeft=E.filter(e=>e.team=='t').length;
 quota=Math.max(1,Math.ceil(TOT_C*.6));tleft=L.time||0;baseHP=150;waveT=8;pwT=25;
-score=kills=lost=saved=cargo=0;hp=100;gl=L.m=='defend'?2:1;over=0;ft=0;inv=3;yaw=0;pit=0;pos.copy(spawnP());vel.set(0,0,0);
+score=kills=lost=saved=cargo=0;hp=100;gl=L.m=='defend'?2:1;over=0;ft=0;inv=3;yaw=0;pit=0;pos.copy(spawnP());vel.set(0,0,0);if(L.m=='bunker'){bunkerMission.rocket=1;bunkerMission.phase='approach';}
 R=Math.random}
 
 // ===================== effects, audio =====================
@@ -176,22 +207,93 @@ function playTrack(f){if(!f||f===curTrack)return;curTrack=f;if(musEl)musEl.pause
 function sfx(n,v,len,f){if(!ac||v<.01)return;if(BUF[n]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BUF[n];s.playbackRate.value=1+(R()-.5)*2*MIX.pitchVar;g.gain.value=v*MIX.sfx;s.connect(g);g.connect(mg);s.start();return}snd(len,v,f)}
 function snd(len,vol,f){if(!ac)return;const n=ac.sampleRate*len|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
 const s=ac.createBufferSource();s.buffer=b;const fi=ac.createBiquadFilter();fi.frequency.value=f;const g=ac.createGain();g.gain.value=vol;s.connect(fi);fi.connect(g);g.connect(mg);s.start()}
+function radioChime(){if(!ac)return;try{[920,680].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.075,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(mg);o.start(t);o.stop(t+.18)})}catch(e){}}
+
+// ===================== cinematic briefings =====================
+const CINEMAS=[
+{title:'OPERATION GREEN HELL',shots:[
+{d:2,type:'fp',z0:610,z1:520,caption:'GREEN HELL  /  RIVER INSERTION',radio:'Come in, Bravo.'},
+{d:2,type:'fp',z0:520,z1:430,caption:'LOW-LEVEL INSERTION  /  STAY BELOW THE CANOPY',radio:'Do you read, Bravo?'},
+{d:5,type:'follow',z0:430,z1:300,caption:'HOSTILE ACTIVITY REPORTED ALONG BOTH BANKS',radio:'We have heavy resistance ahead. Multiple hostile camps are dug in along the river.'},
+{d:4,type:'enemy',caption:'ENEMY POSITIONS IDENTIFIED',radio:'Expect armed patrols, vehicles, and anti-aircraft positions. Keep moving.'},
+{d:4,type:'civilian',caption:'CIVILIANS ARE TRAPPED IN THE SETTLEMENTS',radio:'There are civilians still in the villages. Bring them out alive, Bravo.'},
+{d:3,type:'wide',z0:300,z1:210,caption:'RESCUE THE SURVIVORS  /  ELIMINATE HOSTILE CAMPS',radio:'Command out. Good hunting.'}]},
+{title:'OPERATION IRON ARCHIPELAGO',shots:[
+{d:5,type:'carrier',caption:'IRON ARCHIPELAGO  /  CARRIER GROUP UNDERWAY',radio:'Bravo, hostile radar stations have locked down the shipping lanes.'},
+{d:5,type:'follow',z0:570,z1:360,caption:'SEVERAL ISLAND OUTPOSTS CONTROL THE APPROACH',radio:'Four radar sites are coordinating enemy air and coastal defenses.'},
+{d:5,type:'enemy',caption:'EXPECT HEAVY DEFENSES AROUND EACH INSTALLATION',radio:'Use your missiles. Destroy every marked radar station.'},
+{d:4,type:'wide',z0:360,z1:220,caption:'DESTROY ALL FOUR RADAR STATIONS',radio:'The carrier will hold position. You are cleared hot.'}]},
+{title:'OPERATION DUST RUN',shots:[
+{d:5,type:'fp',z0:610,z1:430,caption:'DUST RUN  /  EVACUATION WINDOW OPEN',radio:'Bravo, the extraction window is closing.'},
+{d:5,type:'civilian',caption:'SETTLEMENTS ARE CUT OFF BY ENEMY FORCES',radio:'Civilians are stranded across the valley. We need them out before the deadline.'},
+{d:5,type:'enemy',caption:'HOSTILE UNITS ARE MOVING TO INTERCEPT',radio:'Enemy patrols are closing in. Avoid getting pinned down.'},
+{d:4,type:'wide',z0:430,z1:240,caption:'RESCUE ENOUGH CIVILIANS BEFORE TIME EXPIRES',radio:'Get them home, Bravo. Time is not on our side.'}]},
+{title:'OPERATION NIGHT WATCH',shots:[
+{d:5,type:'wide',z0:420,z1:300,caption:'NIGHT WATCH  /  FORWARD BASE UNDER THREAT',radio:'Bravo, our forward position is taking fire.'},
+{d:5,type:'enemy',caption:'HOSTILE RAIDERS APPROACH FROM MULTIPLE DIRECTIONS',radio:'Multiple groups are moving on the perimeter. They are trying to overrun the base.'},
+{d:5,type:'base',caption:'THE BASE MUST HOLD UNTIL REINFORCEMENTS ARRIVE',radio:'Stay mobile. Protect the base. Do not let them through.'},
+{d:4,type:'wide',z0:300,z1:180,caption:'HOLD THE PERIMETER  /  03:30',radio:'You are the only air support on station. Good luck.'}]},
+{title:'OPERATION WHITEOUT',shots:[
+{d:5,type:'fp',z0:690,z1:470,caption:'WHITEOUT  /  LOW-LEVEL MOUNTAIN INSERTION',radio:'Bravo, this is command. Your target is a reinforced command bunker beyond the ridge.'},
+{d:5,type:'follow',z0:470,z1:180,caption:'STAY BELOW THE RIDGELINE — MISSILE BATTERIES ARE ACTIVE',radio:'Ridge batteries will engage anything that climbs above the valley. Stay low and follow the route.'},
+{d:4,type:'enemy',caption:'THE RIDGE IS COVERED BY LONG-RANGE AIR DEFENSES',radio:'You will have one opening after the final ridge. Do not climb early.'},
+{d:4,type:'bunker',caption:'ONE ROCKET  /  ONE SHOT  /  NO SECOND CHANCE',radio:'One rocket for the bunker. If you hit it, turn around and get out. You will have guns only.'},
+{d:3,type:'wide',z0:180,z1:20,caption:'FLY LOW  /  CLEAR THE RIDGE  /  DESTROY THE BUNKER  /  ESCAPE',radio:'Bravo, you are cleared to proceed. Command out.'}]}
+];
+let cinema=null;
+function cinemaPath(z){const x=L.b=='jungle'?RIVER(z):L.b=='snow'?SNOW_PATH(z):130*Math.sin(z*.004+L.seed);return new T.Vector3(x,G(x,z)+12,z)}
+function beginCinematic(i){const data=CINEMAS[i]||CINEMAS[0];cinema={data,t:0,index:-1,elapsed:0,total:data.shots.reduce((a,q)=>a+q.d,0)};$('cinema').style.display='block';$('ctitle').textContent=data.title;$('cradio').textContent='';$('ccaption').textContent='';$('cprogress').style.width='0%';heliM.visible=false;started=0;try{document.exitPointerLock()}catch(e){}}
+function endCinematic(){if(!cinema)return;cinema=null;$('cinema').style.display='none';if(L.m=='bunker'&&bunkerMission.target)bunkerMission.target.o.visible=false;heliM.visible=!!tp;pos.copy(spawnP());vel.set(0,0,0);yaw=0;pit=0;cam.fov=72;cam.updateProjectionMatrix();started=1;lock();msg('CLICK TO FLY  /  '+L.brief,6500)}
+function focusEntity(team){const a=E.filter(e=>e.team==team);if(!a.length)return null;return a.reduce((best,e)=>!best||e.o.position.distanceToSquared(pos)<best.o.position.distanceToSquared(pos)?e:best,null)}
+function updateCinematic(dt){if(!cinema)return;cinema.t+=dt;let sum=0,idx=0;for(;idx<cinema.data.shots.length;idx++){const q=cinema.data.shots[idx];if(cinema.t<sum+q.d)break;sum+=q.d}
+if(idx>=cinema.data.shots.length){endCinematic();return}
+const sh=cinema.data.shots[idx],u=cl((cinema.t-sum)/sh.d,0,1);if(idx!==cinema.index){cinema.index=idx;$('cradio').textContent='RADIO  /  '+sh.radio;$('ccaption').textContent=sh.caption;radioChime()}
+$('cprogress').style.width=(cinema.t/cinema.total*100)+'%';
+let p,look;
+if(sh.type=='fp'||sh.type=='follow'||sh.type=='wide'){
+ const z=lerp(sh.z0??610,sh.z1??260,u),a=cinemaPath(z),b=cinemaPath(z-35);p=a.clone();look=b.clone().add(new T.Vector3(0,2,0));heliM.visible=sh.type!='fp';heliM.position.copy(a);heliM.rotation.set(0,Math.atan2(-(b.x-a.x),-(b.z-a.z)),0);heliM.rot.rotation.y=cinema.t*7;
+ if(sh.type=='fp'){p.y+=.3;cam.fov=73;cam.position.copy(p);cam.lookAt(look)}else{cam.fov=sh.type=='wide'?58:64;cam.position.copy(a).add(new T.Vector3(0,sh.type=='wide'?55:24,sh.type=='wide'?95:42));cam.lookAt(a.clone().add(new T.Vector3(0,7,-20)))}
+}else if(sh.type=='carrier'||sh.type=='base'){
+ const center=sh.type=='carrier'?new T.Vector3(0,15,0):new T.Vector3(0,G(0,0)+12,0);const ang=u*1.1+.3;p=center.clone().add(new T.Vector3(Math.sin(ang)*150,sh.type=='carrier'?75:65,Math.cos(ang)*150));look=center;heliM.visible=sh.type=='base';
+}else if(sh.type=='enemy'||sh.type=='civilian'||sh.type=='bunker'){
+ let e=sh.type=='enemy'?focusEntity('e'):sh.type=='civilian'?focusEntity('c'):focusEntity('t');let center=e?e.o.position.clone():cinemaPath(sh.type=='bunker'?-590:250);if(sh.type=='bunker'&&bunkerMission.target)bunkerMission.target.o.visible=true;
+ const a=u*1.5+.4;p=center.clone().add(new T.Vector3(Math.sin(a)*65,sh.type=='bunker'?42:34,Math.cos(a)*65));look=center.clone().add(new T.Vector3(0,e?e.cy:4,0));heliM.visible=false;
+}else{p=cinemaPath(350);look=cinemaPath(250);heliM.visible=false}
+cam.fov=cam.fov||72;cam.updateProjectionMatrix();cam.lookAt(look);cam.updateMatrixWorld();
+}
+$('skipcin').onclick=endCinematic;
 
 // ===================== state / combat =====================
 const keys={},btn={},hud=$('hud'),msgEl=$('msg'),hitEl=$('hit');
 let yaw=0,pit=0,started=0,locked=0,shake=0,gcd=0,mcd=0,side=1,tm=0,hitO=0,tp=0,landed=0,dropT=0,mt,dif=1,mdt=0;
 const DF=[{dmg:.35,cd:1.9,acc:1.9,rng:.7},{dmg:.6,cd:1.3,acc:1.3,rng:.85},{dmg:1,cd:1,acc:1,rng:1}];
 function msg(t,ms,bad){msgEl.textContent=t;msgEl.style.color=bad?'#ff7a6a':'#9dff6a';msgEl.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>msgEl.style.opacity=0,ms)}
-function hurt(d){if(inv>0||over)return;hp-=d;if(dif<2)inv=.3;hitO=.7;shake=Math.max(shake,1);if(hp<=0)die()}
-function die(){for(let i=0;i<20;i++)part(pos,rv(40),3+R()*4,.6,0xff8a1f,'f');msg('SHOT DOWN - cargo lost',3500,1);sfx('explosion',MIX.explosion*.8,1.2,500);hp=100;cargo=0;gl=Math.max(1,gl-1);pos.copy(spawnP());vel.set(0,0,0);inv=3}
-function kill(e,src){scene.remove(e.o);E.splice(E.indexOf(e),1);e.dead=1;const q=e.o.position,c=new T.Vector3(q.x,q.y+e.cy,q.z),big=['tank','heli','jeep','aa','tgt'].includes(e.type),n=e.type=='hut'?30:big?16:6,sz=e.type=='hut'?1.6:big?1.1:.4;
+// ===== CRITICAL DAMAGE: tune here =====
+const CRIT={tailRear:.14,tailOther:.03,fuel:.06,spin:1.9,repair:3,heliRear:.35,heliAny:.08,heliFall:.6};
+let tailHit=0,fuelHit=0,fixT=0;
+function clearFaults(){tailHit=fuelHit=fixT=0}
+function crit(v){const k=[.4,.7,1][dif],rear=v.x*-Math.sin(yaw)+v.z*-Math.cos(yaw)>v.length()*.4,r=Math.random();
+const t=(rear?CRIT.tailRear:CRIT.tailOther)*k;
+if(r<t){if(!tailHit){tailHit=.01;msg('TAIL ROTOR HIT - fly fast to steady her, or land',4000,1)}}
+else if(r<t+CRIT.fuel*k&&!fuelHit){fuelHit=1;msg('FUEL LINE HIT - no climb power, return to base',4000,1)}}
+function hurt(d,v){if(inv>0||over)return;if(v)crit(v);hp-=d;if(dif<2)inv=.3;hitO=.7;shake=Math.max(shake,1);if(hp<=0)die()}
+function die(){if(L.m=='bunker'){finish(0,'AIRCRAFT LOST — OPERATION FAILED');return}for(let i=0;i<20;i++)part(pos,rv(40),3+R()*4,.6,0xff8a1f,'f');msg('SHOT DOWN - cargo lost',3500,1);sfx('explosion',MIX.explosion*.8,1.2,500);clearFaults();hp=100;cargo=0;gl=Math.max(1,gl-1);pos.copy(spawnP());vel.set(0,0,0);inv=3}
+function kill(e,src){scene.remove(e.o);E.splice(E.indexOf(e),1);e.dead=1;const q=e.o.position,c=new T.Vector3(q.x,q.y+e.cy,q.z),big=['tank','heli','jeep','aa','tgt','bunker'].includes(e.type),n=e.type=='hut'?30:big?16:6,sz=e.type=='hut'?1.6:big?1.1:.4;
 for(let i=0;i<n;i++){const m=new T.Mesh(B,mat(e.cols[R()*e.cols.length|0])),s=sz*(.4+R()*.9);m.scale.set(s,s*(.5+R()),s);m.position.set(c.x+(R()-.5)*e.hx*2,c.y+(R()-.5)*e.hy*2,c.z+(R()-.5)*e.hz*2);
 const v=m.position.clone().sub(src).normalize().multiplyScalar(5+R()*20);v.y+=6+R()*18;scene.add(m);deb.push({m,v,r:rv(10),rest:0});if(deb.length>600)scene.remove(deb.shift().m)}
 if(big||e.type=='hut'){for(let i=0;i<8;i++)part(c,rv(16),2+R()*2,.5,0xff8a1f,'f');for(let i=0;i<5;i++){const v=rv(6);v.y+=4;part(c,v,3+R()*3,1.8,0x333333,'s')}}
 if(e.team=='e'){score+=TY[e.type].pts;kills++;if(R()<.35&&L.m!='defend')drop(q.x,q.z);if(e.type=='heli'&&L.m!='defend'&&E.some(x=>x.team=='e'))RS.push({t:30+R()*30,cp:e.cp})}
-if(e.team=='t'){score+=500;tgtLeft--;msg('TARGET DESTROYED  '+(TGT-tgtLeft)+'/'+TGT,2500)}
+if(e.team=='t'){score+=500;tgtLeft--;msg('TARGET DESTROYED  '+(TGT-tgtLeft)+'/'+TGT,2500);if(L.m=='bunker'&&e.type=='bunker')bunkerDestroyed()}
 if(e.team=='c'){score-=200;lost++;msg('CIVILIAN CASUALTY  -200',3000,1)}}
-function dmg(e,n,src){e.hp-=n;if(e.hp<=0)kill(e,src)}
+function startFall(e,tail){e.fall={spin:tail?7:1.5,vx:(Math.random()-.5)*16,vz:(Math.random()-.5)*16,vy:tail?0:-4};e.hp=2;msg(tail?'ENEMY TAIL ROTOR GONE!':'ENEMY HELICOPTER GOING DOWN!',2000)}
+function dmg(e,n,src){e.hp-=n;
+if(e.type=='heli'&&e.team=='e'&&!e.fall&&n<=2){const l=e.o.worldToLocal(src.clone()),tail=Math.random()<(l.z>2?CRIT.heliRear:CRIT.heliAny);
+if(tail||(e.hp<=0&&Math.random()<CRIT.heliFall)){startFall(e,tail);return}}
+if(e.hp<=0)kill(e,src)}
+function fall(e,dt){const f=e.fall,o=e.o,p=o.position;f.vy-=9*dt;f.spin=Math.min(9,f.spin+dt*2);p.x+=f.vx*dt;p.z+=f.vz*dt;p.y+=f.vy*dt;
+o.rotation.y+=f.spin*dt;o.rotation.z=Math.min(.6,o.rotation.z+.3*dt);e.rot.rotation.y+=dt*14;
+if(Math.random()<dt*20)part(p,rv(3),1.5,1.2,0x333333,'s');
+if(p.y<=G(p.x,p.z)+1){sfx('explosion',cl(90/(p.distanceTo(pos)+30),0,1)*MIX.explosion,1.2,500);kill(e,p.clone())}}
 function hitTest(p,f){for(const e of E){const q=e.o.position;if(Math.abs(p.x-q.x)<e.hx+f&&Math.abs(p.z-q.z)<e.hz+f&&Math.abs(p.y-q.y-e.cy)<e.hy+f)return e}}
 function explode(p){const BR=24+gl*4;for(let i=0;i<22;i++)part(p,rv(40),3+R()*4,.45+R()*.4,[0xff8a1f,0xffd23f,0xff4a1f][i%3],'f');
 for(let i=0;i<14;i++){const v=rv(14);v.y+=5;part(p,v,3+R()*3,1.4+R()*1.2,0x3a3a3a,'s')}
@@ -200,8 +302,9 @@ for(const e of E.slice()){const q=e.o.position,dx=Math.max(Math.abs(p.x-q.x)-e.h
 const m=d<3?4:d<BR*.5?2:d<BR?1:0;if(m)dmg(e,m,p)}}
 function aim(sd){const m=heliM.localToWorld(new T.Vector3(sd*1.4,-1,-3.4)),d=new T.Vector3();cam.getWorldDirection(d);return[m,cam.position.clone().addScaledVector(d,400).sub(m).normalize()]}
 function shootGun(){const[m,d]=aim(side);side=-side;d.add(rv(.012)).normalize();const b=new T.Mesh(B,bm(0xffe066));b.scale.set(.12,.12,2.4);b.position.copy(m);b.lookAt(m.clone().add(d));scene.add(b);PB.push({m:b,v:d.multiplyScalar(380).add(vel),t:0});sfx('gun',MIX.gun,.05,1800)}
-function shootMis(){const sd=[[1],[1,-1],[1,-1,0]][gl-1];for(const s of sd){const[m,d]=aim(s);d.add(rv(.01)).normalize();const g=new T.Group();g.add(new T.Mesh(MG,mat(0xd8d8d8)));const f=new T.Mesh(ICO,bm(0xffaa33));f.scale.setScalar(.45);f.position.z=-1.3;g.add(f);
-g.position.copy(m);g.lookAt(m.clone().add(d));scene.add(g);MIS.push({m:g,v:d.multiplyScalar(170).add(vel),t:0})}sfx('missile',MIX.missile,.25,900)}
+function shootMis(){if(L.m=='bunker'){if(bunkerMission.phase!=='attack'){msg('TARGET NOT ACQUIRED — CLEAR THE RIDGE',1800,1);return}if(bunkerMission.rocket<=0){msg('NO ROCKETS REMAINING — GUNS ONLY',1800,1);return}bunkerMission.rocket=0;bunkerMission.missileFired=1}
+const sd=L.m=='bunker'?[1]:[[1],[1,-1],[1,-1,0]][gl-1];for(const s of sd){const[m,d]=aim(s);d.add(rv(.01)).normalize();const g=new T.Group();g.add(new T.Mesh(MG,mat(0xd8d8d8)));const f=new T.Mesh(ICO,bm(0xffaa33));f.scale.setScalar(.45);f.position.z=-1.3;g.add(f);
+g.position.copy(m);g.lookAt(m.clone().add(d));scene.add(g);MIS.push({m:g,v:d.multiplyScalar(170).add(vel),t:0,missionRocket:L.m=='bunker'})}sfx('missile',MIX.missile,.25,900)}
 function tracer(from,d,sp,dmgv,base){const m=bx(.25,.25,2.2,0xff5533,0,0,0);m.material=bm(0xff5533);m.position.copy(from);m.lookAt(from.clone().add(d));scene.add(m);EP.push({m,v:d.multiplyScalar(sp),dmg:dmgv,t:0,base})}
 function eshot(e,ty){const p=e.o.position,from=new T.Vector3(p.x,p.y+e.cy+1,p.z),dist=from.distanceTo(pos),a=pos.clone().addScaledVector(vel,dist/ty.sp*.8).add(rv(dist*.07*DF[dif].acc));
 tracer(from,a.sub(from).normalize(),ty.sp,ty.dmg*DF[dif].dmg);
@@ -218,7 +321,7 @@ function showMenu(){started=0;try{document.exitPointerLock()}catch(e){}$('pause'
 document.querySelectorAll('#dif button').forEach(x=>x.className=+x.dataset.d==dif?'on':'');
 $('lv').innerHTML='';LEVELS.forEach((l,i)=>{const lk=i>P.u,d=document.createElement('div');d.className='card'+(lk?' lk':'');
 d.innerHTML='<b>'+(i+1)+'. '+l.n+'</b><span>'+l.tag+(lk?' &#128274; LOCKED':'')+'</span><small>'+l.brief+'</small><i>Best: '+(P.b[i]??'-')+'</i>';if(!lk)d.onclick=()=>startLevel(i);$('lv').appendChild(d)});$('menu').style.display='flex';playTrack(MENU_TRACK)}
-function startLevel(i){$('menu').style.display=$('end').style.display=$('pause').style.display='none';buildLevel(i);started=1;lock();if(!ac)audio();ac.resume();playTrack(L.track);msg(L.brief,7000)}
+function startLevel(i){$('menu').style.display=$('end').style.display=$('pause').style.display='none';buildLevel(i);clearFaults();started=0;tp=0;if(!ac)audio();ac.resume();playTrack(L.track);beginCinematic(i)}
 document.querySelectorAll('#dif button').forEach(b=>b.onclick=()=>{dif=+b.dataset.d;P.d=dif;sv();showMenu()});
 $('ua').onclick=()=>{P.u=LEVELS.length-1;sv();showMenu()};$('rp').onclick=()=>{P={u:0,b:{},d:dif};sv();showMenu()};
 $('rs').onclick=()=>{$('pause').style.display='none';started=1;lock();ac&&ac.resume()};$('ps').onclick=showMenu;$('ls').onclick=showMenu;$('rt').onclick=()=>startLevel(LI);$('nx').onclick=()=>startLevel(LI+1);
@@ -227,54 +330,71 @@ if(win)score+=500;const nb=score>(P.b[LI]??-1e9);if(nb)P.b[LI]=score;if(win&&LI+
 $('et').textContent=t;$('et').style.color=win?'#9dff6a':'#ff7a6a';let s=(win?'MISSION COMPLETE (+500)':'MISSION FAILED')+'<br>';
 if(L.m=='rescue'||L.m=='evac')s+='Civilians saved: '+saved+' / '+TOT_C+'<br>Civilians lost: '+lost+'<br>';
 if(L.m=='destroy')s+='Targets destroyed: '+(TGT-tgtLeft)+' / '+TGT+'<br>';
-if(L.m=='defend')s+='Base integrity: '+Math.max(0,baseHP/1.5|0)+'%<br>';
+if(L.m=='defend')s+='Base integrity: '+Math.max(0,baseHP/1.5|0)+'%<br>';if(L.m=='bunker')s+='Bunker status: '+(bunkerMission.phase=='escape'?'DESTROYED':'ACTIVE')+'<br>'; 
 s+='Hostiles destroyed: '+kills+'<br>Score: '+score+(nb?'  (NEW BEST!)':'  (best '+P.b[LI]+')')+'<br>Flight time: '+mmss(ft);$('es').innerHTML=s;
 $('nx').style.display=win&&LI+1<LEVELS.length?'':'none';$('end').style.display='flex'}
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space')e.preventDefault();if(e.code=='KeyV'&&!e.repeat)tp=!tp;if(e.code=='KeyM'){muted=!muted;applyMix()}
+addEventListener('keydown',e=>{if(cinema&&e.code=='Enter'){endCinematic();return}keys[e.code]=1;if(e.code=='Space')e.preventDefault();if(e.code=='KeyV'&&!e.repeat)tp=!tp;if(e.code=='KeyM'){muted=!muted;applyMix()}
 if(e.code=='Escape'&&started&&!locked){started=0;$('pause').style.display='flex'}});
-addEventListener('keyup',e=>keys[e.code]=0);addEventListener('mousedown',e=>btn[e.button]=1);addEventListener('mouseup',e=>btn[e.button]=0);addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keyup',e=>keys[e.code]=0);addEventListener('mousedown',e=>{if(started&&!locked&&e.target===ren.domElement){lock();return}btn[e.button]=1});addEventListener('mouseup',e=>btn[e.button]=0);addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pit=cl(pit-e.movementY*.0022,-1.2,1.2)}});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===ren.domElement;if(!locked&&started){started=0;$('pause').style.display='flex'}});
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 
+
 function nav(a,t,x,z){const dx=x-pos.x,dz=z-pos.z;$(a).style.transform='rotate('+(-(Math.atan2(-dx,-dz)-yaw)*57.3)+'deg)';$(t).textContent=(Math.hypot(dx,dz)|0)+'m'}
+function bunkerDestroyed(){if(L.m!='bunker'||bunkerMission.phase=='escape')return;bunkerMission.phase='escape';bunkerMission.target=null;msg('BUNKER DESTROYED — TURN BACK TO EXTRACTION',4200);const c=bunkerMission.enemyCP;for(let k=0;k<4;k++)mkSold(c.x+(k-1.5)*12,c.z+28+(k%2)*13,c);mkJeep(c);mkEHeli(c,c.x+55,c.z+45,0);TOT_E=E.filter(e=>e.team=='e').length;}
+function updateBunkerMission(dt){if(L.m!='bunker'||over)return;const m=bunkerMission,agl=pos.y-G(pos.x,pos.z);
+if(m.phase=='approach'){
+ if(pos.y>68){m.lock+=dt;if(m.lock>.25&&m.lock<.35)msg('RADAR LOCK — DESCEND BELOW 68M',1700,1);if(m.lock>2.15){finish(0,'RIDGE MISSILES — AIRCRAFT DESTROYED');return}}else m.lock=Math.max(0,m.lock-dt*1.8);
+ const q=m.gates[m.gate];if(q&&Math.hypot(pos.x-q.x,pos.z-q.z)<48){m.rings[m.gate].visible=false;m.gate++;msg('VALLEY CHECKPOINT '+m.gate+'/4',1500);if(m.gate>=m.gates.length){m.phase='ridge';msg('FINAL RIDGE AHEAD — CLIMB WHEN CLEAR',3000)}}
+}else if(m.phase=='ridge'){
+ const x=SNOW_PATH(m.ridgeZ),ridgeTop=H(x,m.ridgeZ);
+ if(pos.z<m.ridgeZ&&pos.z>m.ridgeZ-65&&pos.y<ridgeTop+28){pos.z=m.ridgeZ+2;vel.z=Math.max(0,vel.z);if(!m.ridgeWarn||tm-m.ridgeWarn>2.5){msg('RIDGE BLOCKING THE ROUTE — CLIMB!',1900,1);m.ridgeWarn=tm}}
+ if(pos.z<m.ridgeZ-65){m.phase='attack';if(m.target)m.target.o.visible=true;msg('BUNKER LOCATED — ONE ROCKET. MAKE IT COUNT.',4200)}
+}else if(m.phase=='escape'){
+ if(Math.hypot(pos.x-m.start.x,pos.z-m.start.z)<52&&agl<65){finish(1,'EXTRACTION COMPLETE — BUNKER DESTROYED');return}
+}}
 function fly(dt){ft+=dt;const sp=keys.ShiftLeft?1.8:1,fwd=(keys.KeyW?1:0)-(keys.KeyS?1:0),str=(keys.KeyD?1:0)-(keys.KeyA?1:0),up=(keys.Space?1:0)-(keys.KeyC?1:0);
+if(tailHit){tailHit=Math.min(1,tailHit+dt*.5);const air=cl(1-Math.hypot(vel.x,vel.z)/70,.25,1);if(!landed){yaw+=CRIT.spin*tailHit*air*dt;shake=Math.max(shake,.25*air)}}
+if(fuelHit){if(!landed){vel.y-=5*dt;vel.x*=Math.exp(-.4*dt);vel.z*=Math.exp(-.4*dt)}if(Math.random()<dt*14)part(pos.clone().add(new T.Vector3(0,-2,0)),rv(2),.6,.8,0x555555,'s')}
 yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*1.6*dt;pit=cl(pit+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.2*dt,-1.2,1.2);
 const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-vel.x+=(fx*fwd+rx*str)*70*sp*dt;vel.z+=(fz*fwd+rz*str)*70*sp*dt;vel.y+=up*55*dt;
+vel.x+=(fx*fwd+rx*str)*70*sp*dt;vel.z+=(fz*fwd+rz*str)*70*sp*dt;vel.y+=(fuelHit?Math.min(up,0):up)*55*dt;
 const dr=Math.exp(-(landed?4:1.1)*dt);vel.x*=dr;vel.z*=dr;vel.y*=Math.exp(-2.2*dt);
 pos.addScaledVector(vel,dt);pos.x=cl(pos.x,-790,790);pos.z=cl(pos.z,-790,790);pos.y=Math.min(pos.y,650);
 const gm=G(pos.x,pos.z)+1.7;if(pos.y<gm){pos.y=gm;vel.y=Math.max(0,vel.y)}
-landed=pos.y<gm+.35&&Math.hypot(vel.x,vel.z)<12;inv-=dt;shake*=Math.exp(-4*dt);
+landed=pos.y<gm+.35&&Math.hypot(vel.x,vel.z)<12;inv-=dt;shake*=Math.exp(-4*dt);updateBunkerMission(dt);if(over)return;
 const fv=vel.x*fx+vel.z*fz,sv_=vel.x*rx+vel.z*rz,cp=Math.cos(pit),dv=new T.Vector3(-Math.sin(yaw)*cp,Math.sin(pit),-Math.cos(yaw)*cp);
 if(tp){cam.position.copy(pos).addScaledVector(dv,-17);cam.position.y=Math.max(cam.position.y+4,H(cam.position.x,cam.position.z)+2);cam.rotation.set(pit,yaw,0)}
 else{cam.position.copy(pos);cam.rotation.set(pit-fv/70*.1,yaw,-sv_/70*.25)}
 cam.position.x+=(R()-.5)*shake;cam.position.y+=(R()-.5)*shake;
 if(L.night){SL.position.copy(pos);SL.target.position.copy(pos).addScaledVector(dv,120);SL.target.updateMatrixWorld()}
-heliM.visible=tp;heliM.position.copy(pos);heliM.rotation.set(landed?0:-fv/70*.12,yaw,landed?0:-sv_/70*.25);heliM.rot.rotation.y+=dt*(landed?12:35);
+heliM.visible=!!tp;heliM.position.copy(pos);heliM.rotation.set(landed?0:-fv/70*.12,yaw,landed?0:-sv_/70*.25);heliM.rot.rotation.y+=dt*(landed?12:35);
 cam.updateMatrixWorld();heliM.updateMatrixWorld();gcd-=dt;mcd-=dt;
 if((btn[0]||keys.KeyF)&&gcd<=0){gcd=[.09,.07,.055][gl-1];shootGun()}
 if((btn[2]||keys.KeyE)&&mcd<=0){mcd=[1.2,.9,.7][gl-1];shootMis()}
 const bd=Math.hypot(pos.x,pos.z),m=L.m;
-if(landed&&bd<baseR){if(cargo>0){dropT-=dt;if(dropT<=0){dropT=.45;cargo--;saved++;score+=150;msg('Civilian delivered  +150',1500)}}hp=Math.min(100,hp+12*dt)}
+if(landed&&bd<baseR){if(cargo>0){dropT-=dt;if(dropT<=0){dropT=.45;cargo--;saved++;score+=150;msg('Civilian delivered  +150',1500)}}hp=Math.min(100,hp+12*dt);if(tailHit||fuelHit){fixT+=dt;if(fixT>CRIT.repair){clearFaults();msg('FIELD REPAIRS COMPLETE',2000)}}}else fixT=0;
 if(m=='defend'||m=='evac')tleft-=dt;
 if(m=='defend'){waveT-=dt;if(waveT<=0){waveT=Math.max(7,16-ft/20);wave()}pwT-=dt;if(pwT<=0){pwT=30;const a=Math.random()*6.28;drop(Math.cos(a)*45,Math.sin(a)*45)}}
-nav('a1','t1',0,0);const want=m=='destroy'?'t':m=='defend'?'e':'c';let bc=null,bdist=1e9,hos=0,cv=0;
+nav('a1','t1',m=='bunker'?bunkerMission.start.x:0,m=='bunker'?bunkerMission.start.z:0);const want=m=='destroy'||(m=='bunker'&&bunkerMission.phase=='attack')?'t':m=='defend'?'e':'c';let bc=null,bdist=1e9,hos=0,cv=0;
 for(const e of E){if(e.team=='e')hos++;else if(e.team=='c')cv++;if(e.team==want){const d=Math.hypot(e.o.position.x-pos.x,e.o.position.z-pos.z);if(d<bdist){bdist=d;bc=e}}}
-$('r2').style.visibility=bc?'visible':'hidden';$('l2').textContent=want=='t'?'TARGET':want=='e'?'RAIDER':'CIVILIAN';if(bc)nav('a2','t2',bc.o.position.x,bc.o.position.z);
-if(!over){if(m=='rescue'){if(!hos)finish(1,'ALL HOSTILES ELIMINATED');else if(!cv&&!cargo&&TOT_C>0)saved?finish(1,'ALL CIVILIANS RESCUED'):finish(0,'NO CIVILIANS SURVIVED')}
+$('r2').style.visibility=(m=='bunker'||bc)?'visible':'hidden';$('l2').textContent=m=='bunker'?(bunkerMission.phase=='escape'?'EXTRACT':bunkerMission.phase=='attack'?'BUNKER':'ROUTE'):want=='t'?'TARGET':want=='e'?'RAIDER':'CIVILIAN';if(m=='bunker'){let q=bunkerMission.phase=='escape'?bunkerMission.start:bunkerMission.phase=='attack'&&bunkerMission.target?bunkerMission.target.o.position:bunkerMission.gates[Math.min(bunkerMission.gate,bunkerMission.gates.length-1)];if(q)nav('a2','t2',q.x,q.z)}else if(bc)nav('a2','t2',bc.o.position.x,bc.o.position.z);
+if(!over){if(m=='bunker'){}else if(m=='rescue'){if(!hos)finish(1,'ALL HOSTILES ELIMINATED');else if(!cv&&!cargo&&TOT_C>0)saved?finish(1,'ALL CIVILIANS RESCUED'):finish(0,'NO CIVILIANS SURVIVED')}
 else if(m=='destroy'){if(!tgtLeft)finish(1,'ALL TARGETS DESTROYED')}
 else if(m=='evac'){if(saved>=quota)finish(1,'EVACUATION COMPLETE');else if(tleft<=0)finish(0,'OUT OF TIME');else if(saved+cv+cargo<quota)finish(0,'TOO MANY CIVILIANS LOST')}
-else{if(baseHP<=0)finish(0,'BASE OVERRUN');else if(tleft<=0)finish(1,'BASE HELD')}}
-let obj;if(m=='rescue')obj='CARGO '+cargo+'/10'+(cargo>=10?' FULL - RETURN TO BASE':'')+'<br>SAVED '+saved+'  LOST '+lost+'<br>HOSTILES '+hos+'<br>';
+else if(m=='defend'){if(baseHP<=0)finish(0,'BASE OVERRUN');else if(tleft<=0)finish(1,'BASE HELD')}}
+let obj;if(m=='bunker'){const phase=bunkerMission.phase;obj=phase=='approach'?'FLIGHT PATH '+bunkerMission.gate+'/4<br>ALTITUDE CEILING 68M<br>ROCKETS 1 — HOLD FIRE<br>RADAR LOCK '+Math.max(0,2.15-bunkerMission.lock).toFixed(1)+'s<br>':phase=='ridge'?'OBJECTIVE: CLEAR THE RIDGE<br>CLIMB TO CROSS<br>ROCKETS 1 — HOLD FIRE<br>':'OBJECTIVE: '+(phase=='attack'?'DESTROY THE BUNKER':'RETURN TO EXTRACTION')+'<br>ROCKETS '+bunkerMission.rocket+'<br>';}
+else if(m=='rescue')obj='CARGO '+cargo+'/10'+(cargo>=10?' FULL - RETURN TO BASE':'')+'<br>SAVED '+saved+'  LOST '+lost+'<br>HOSTILES '+hos+'<br>'; 
 else if(m=='destroy')obj='TARGETS '+(TGT-tgtLeft)+'/'+TGT+'<br>HOSTILES '+hos+'<br>';
 else if(m=='evac')obj='TIME '+mmss(tleft)+'<br>SAVED '+saved+' / QUOTA '+quota+'<br>CARGO '+cargo+'/10'+(cargo>=10?' FULL':'')+'<br>';
 else obj='TIME '+mmss(tleft)+'<br>RAIDERS '+hos+'<br>';
-hud.innerHTML='HULL<div class="bar"><i style="width:'+Math.max(0,hp)+'%"></i></div>'+(m=='defend'?'BASE<div class="bar"><i style="width:'+Math.max(0,baseHP/1.5)+'%;background:#fc4"></i></div>':'')+obj+'FIREPOWER '+gl+'/3<br>SCORE '+score+'<br>ALT '+(pos.y-G(pos.x,pos.z)|0)+' m  '+(landed?'LANDED':'')+'  [V] '+(tp?'3rd':'1st')}
+hud.innerHTML='HULL<div class="bar"><i style="width:'+Math.max(0,hp)+'%"></i></div>'+(m=='defend'?'BASE<div class="bar"><i style="width:'+Math.max(0,baseHP/1.5)+'%;background:#fc4"></i></div>':'')+obj+(tailHit?'<b style="color:#f65">! TAIL ROTOR</b><br>':'')+(fuelHit?'<b style="color:#f65">! FUEL LINE</b><br>':'')+'FIREPOWER '+gl+'/3<br>SCORE '+score+'<br>ALT '+(pos.y-G(pos.x,pos.z)|0)+' m  '+(landed?'LANDED':'')+'  [V] '+(tp?'3rd':'1st')}
 
 function world(dt){
 for(let i=RS.length-1;i>=0;i--){const r=RS[i];r.t-=dt;if(r.t<=0){if(over)RS.splice(i,1);else if(Math.hypot(r.cp.x-pos.x,r.cp.z-pos.z)<150)r.t=8;else{RS.splice(i,1);mkEHeli(r.cp);TOT_E++;msg('Enemy helicopter inbound',2500,1)}}}
 for(let i=E.length-1;i>=0;i--){const e=E[i],o=e.o,p=o.position,ty=TY[e.type],dx=pos.x-p.x,dz=pos.z-p.z,dist=Math.hypot(dx,dz,pos.y-p.y-e.cy);
+if(e.fall){fall(e,dt);continue}
 if(e.team=='e'){
 if(e.type=='sold'){e.wt-=dt;if(e.wt<=0){e.wt=3+R()*4;const a=R()*6.28,r=R()*24;e.tx=e.cp.x+Math.cos(a)*r;e.tz=e.cp.z+Math.sin(a)*r}
 const ex=e.tx-p.x,ez=e.tz-p.z,el=Math.hypot(ex,ez);if(el>1&&dist>ty.r*.5){p.x+=ex/el*2*dt;p.z+=ez/el*2*dt}p.y=H(p.x,p.z);o.rotation.y=Math.atan2(-dx,-dz)}
@@ -293,14 +413,14 @@ p.y=H(p.x,p.z)+(e.state?Math.abs(Math.sin(tm*10))*.2:0)}}
 for(let i=PU.length-1;i>=0;i--){const u=PU[i];u.g.rotation.y+=dt*2;u.g.position.y=H(u.g.position.x,u.g.position.z)+3+Math.sin(tm*3);
 if(u.g.position.distanceTo(pos)<8){scene.remove(u.g);PU.splice(i,1);if(u.t=='hp'){hp=Math.min(100,hp+40);msg('+ HULL REPAIRED',1800)}else{gl=Math.min(3,gl+1);msg('FIREPOWER LEVEL '+gl,2200)}}}
 for(let i=PB.length-1;i>=0;i--){const o=PB[i],p=o.m.position;let end=o.t>1.4,h;o.t+=dt;
-for(let s=0;s<4&&!end;s++){p.addScaledVector(o.v,dt/4);if(p.y<H(p.x,p.z)){end=1;part(p,new T.Vector3(0,4,0),1,.5,0x6a5a3a,'s')}else if(h=hitTest(p,.5)){end=1;part(p,rv(6),.8,.3,0xffd23f,'f');dmg(h,[1,1.4,2][gl-1],p)}}
+for(let s=0;s<4&&!end;s++){p.addScaledVector(o.v,dt/4);if(p.y<H(p.x,p.z)){end=1;part(p,new T.Vector3(0,4,0),1,.5,0x6a5a3a,'s')}else if(h=hitTest(p,.5)){end=1;part(p,rv(6),.8,.3,0xffd23f,'f');if(L.m=='bunker'&&h.type=='bunker')msg('ARMORED TARGET — USE YOUR ROCKET',1600,1);else dmg(h,[1,1.4,2][gl-1],p)}}
 if(end){scene.remove(o.m);PB.splice(i,1)}}
 for(let i=EP.length-1;i>=0;i--){const o=EP[i],p=o.m.position;o.t+=dt;p.addScaledVector(o.v,dt);
-if(o.base){if(p.distanceTo(BP)<12){baseHP-=o.dmg;part(p,rv(6),1.5,.4,0xffd23f,'f');o.t=9}}else if(p.distanceTo(pos)<3.5){hurt(o.dmg);o.t=9}
+if(o.base){if(p.distanceTo(BP)<12){baseHP-=o.dmg;part(p,rv(6),1.5,.4,0xffd23f,'f');o.t=9}}else if(p.distanceTo(pos)<3.5){hurt(o.dmg,o.v);o.t=9}
 if(o.t>4||p.y<H(p.x,p.z)){scene.remove(o.m);EP.splice(i,1)}}
-for(let i=MIS.length-1;i>=0;i--){const o=MIS[i],p=o.m.position;let hit=0;o.t+=dt;
-for(let s=0;s<3&&!hit;s++){p.addScaledVector(o.v,dt/3);if(p.y<0||H(p.x,p.z)>p.y||hitTest(p,1))hit=1}
-part(p,new T.Vector3(),.9,.9,0xcccccc,'s');if(hit||o.t>8){scene.remove(o.m);MIS.splice(i,1);if(hit)explode(p.clone())}}
+for(let i=MIS.length-1;i>=0;i--){const o=MIS[i],p=o.m.position;let hit=0,hitE=null;o.t+=dt;
+for(let s=0;s<3&&!hit;s++){p.addScaledVector(o.v,dt/3);const e=hitTest(p,1);if(e){hit=1;hitE=e}else if(p.y<0||H(p.x,p.z)>p.y)hit=1}
+part(p,new T.Vector3(),.9,.9,0xcccccc,'s');if(hit||o.t>8){scene.remove(o.m);MIS.splice(i,1);if(hit){explode(p.clone());if(o.missionRocket&&L.m=='bunker'&&bunkerMission.phase!='escape')finish(0,'ROCKET MISSED — BUNKER STILL ACTIVE')}else if(o.missionRocket&&L.m=='bunker'&&bunkerMission.phase!='escape')finish(0,'ROCKET LOST — BUNKER STILL ACTIVE')}}
 for(let i=deb.length-1;i>=0;i--){const o=deb[i];if(o.rest)continue;o.v.y-=38*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=o.r.x*dt;o.m.rotation.z+=o.r.z*dt;
 const g=Math.max(G(o.m.position.x,o.m.position.z),H(o.m.position.x,o.m.position.z),-4)+o.m.scale.y*.4;if(o.m.position.y<g){o.m.position.y=g;o.v.y*=-.3;o.v.x*=.6;o.v.z*=.6;if(Math.abs(o.v.y)<3)o.rest=1}}
 for(let i=PA.length-1;i>=0;i--){const o=PA[i];o.l-=dt;if(o.l<=0){scene.remove(o.m);PA.splice(i,1);continue}const f=o.l/o.m0;o.m.position.addScaledVector(o.v,dt);o.v.multiplyScalar(1-1.5*dt);
@@ -308,6 +428,6 @@ if(o.k=='s'){o.v.y+=2*dt;o.m.scale.setScalar(o.s*(1+(1-f)*1.5))}else o.m.scale.s
 hitO*=Math.exp(-3*dt);hitEl.style.opacity=hitO}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
-if(started){fly(dt);world(dt)}else{cam.position.set(pos.x,pos.y+3,pos.z);cam.rotation.set(0,yaw+tm*.05,0)}ren.render(scene,cam)}
+if(cinema)updateCinematic(dt);else if(started){fly(dt);world(dt)}else{cam.position.set(pos.x,pos.y+3,pos.z);cam.rotation.set(0,yaw+tm*.05,0)}ren.render(scene,cam)}
 buildLevel(0);showMenu();loop(last);
 </script></body></html>
