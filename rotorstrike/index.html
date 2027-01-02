@@ -76,12 +76,14 @@ button.on,#nx,#rs{background:#9dff6a;color:#082}
 </svg>
 <div class="drow"><span>HULL</span><div class="dbar"><i id="d-hp" style="width:100%"></i></div><span id="d-hpv">100</span></div>
 <div class="drow"><span>GUNS</span><div class="dbar"><i id="d-gl" style="width:50%;background:#9dff6a"></i></div><span id="d-glv">1/2</span></div>
+<div class="drow"><span>AMMO</span><div class="dbar"><i id="d-ammo" style="width:60%;background:#3a9fff"></i></div><span id="d-ammov">300</span></div>
+<div class="drow"><span>RKT</span><div class="dbar"><i id="d-rkt" style="width:66%;background:#cc3333"></i></div><span id="d-rktv">4</span></div>
 <div class="dmsg ok" id="d-msg">ALL SYSTEMS NOMINAL</div>
 </div>
 <div id="menu" class="scr" style="display:flex"><h1>ROTOR STRIKE</h1>
 <div id="dif">Difficulty: <button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button></div>
 <div id="lv"></div>
-<div class="help">Mouse: aim/turn &middot; W/S forward/back &middot; A/D strafe &middot; Space climb &middot; C descend &middot; Shift boost<br>Click or F: guns &middot; Right-click or E: missiles &middot; V: 1st/3rd person &middot; M: mute &middot; Esc: pause<br>Land near civilians (yellow markers) to rescue them. Carry 10 at a time. Don't shoot civilians. Green crates repair, orange crates add firepower.</div>
+<div class="help">Mouse: aim/turn &middot; W/S forward/back &middot; A/D strafe &middot; Space climb &middot; C descend &middot; Shift boost<br>Click or F: guns &middot; Right-click or E: missiles &middot; V: 1st/3rd person &middot; M: mute &middot; Esc: pause<br>Land near civilians (yellow markers) to rescue them. Carry 10 at a time. Don't shoot civilians. Green crates repair hull, blue crates add bullets, red/black crates add rockets, orange crates upgrade weapons (rare).</div>
 <div><button id="ua">Unlock all levels</button><button id="rp">Reset progress</button></div></div>
 <div id="pause" class="scr"><h1>PAUSED</h1><div><button id="rs">Resume</button><button id="ps">Level select</button></div></div>
 <div id="end" class="scr"><h1 id="et"></h1><div id="es"></div><div style="margin-top:14px"><button id="nx">Next level</button><button id="rt">Retry</button><button id="ls">Level select</button></div></div>
@@ -97,11 +99,11 @@ let OX=0,OZ=0;const fbm=(x,y)=>{x+=OX;y+=OZ;return vn(x*.004,y*.004)*.6+vn(x*.01
 
 // ===================== LEVELS (edit/add here) =====================
 const LEVELS=[
-{n:'Green Hell',track:'music.mp3',tag:'RESCUE',m:'rescue',b:'jungle',seed:1,camps:8,vills:6,brief:'Rescue the civilians and destroy the hostile camps. The mission ends when all civilians are saved or all hostiles are gone.'},
-{n:'Iron Archipelago',track:'music2.mp3',tag:'DESTROY',m:'destroy',b:'islands',seed:7,camps:7,vills:0,tg:4,carrier:1,brief:'Operate from the carrier. Destroy all 4 red-marked radar stations. Use missiles.'},
+{n:'Green Hell',track:'music4.mp3',tag:'RESCUE',m:'rescue',b:'jungle',seed:1,camps:8,vills:6,brief:'Rescue the civilians and destroy the hostile camps. The mission ends when all civilians are saved or all hostiles are gone.'},
+{n:'Iron Archipelago',track:'music3.mp3',tag:'DESTROY',m:'destroy',b:'islands',seed:7,camps:7,vills:0,tg:4,carrier:1,brief:'Operate from the carrier. Destroy all 4 red-marked radar stations. Use missiles.'},
 {n:'Dust Run',track:'music.mp3',tag:'EVACUATION',m:'evac',b:'desert',seed:13,camps:7,vills:6,time:480,brief:'Evacuate the villages before time runs out. Save enough civilians to meet the quota.'},
 {n:'Night Watch',track:'music2.mp3',tag:'DEFEND',m:'defend',b:'jungle',night:1,seed:21,camps:0,vills:0,time:210,brief:'Night raid! Hold the base for 3:30. Raiders hit it from every side. Your searchlight is on.'},
-{n:'Whiteout',track:'music2.mp3',tag:'SABOTAGE',m:'bunker',b:'snow',seed:33,camps:0,vills:0,brief:'Fly low through the mountain valleys. Clear the ridge, destroy the hidden bunker with your single rocket, then escape using guns only.'}];
+{n:'Whiteout',track:'music4.mp3',tag:'SABOTAGE',m:'bunker',b:'snow',seed:33,camps:0,vills:0,brief:'Fly low through the mountain valleys. Clear the ridge, destroy the hidden bunker with your single rocket, then escape using guns only.'}];
 const BI={
 jungle:{sky:0xaed1a0,fog:[120,1250],hemi:[0xe6ffd8,0x3a5a2a,.9],sun:[0xfff0c0,.85],wat:0x2f7a8a,pal:[0x2e6b2a,0x3a7d30,0x2a5a26,0x4a8a38],low:0x9a8a5a,rock:0x6f6a60,rl:110,sl:240,mil:0x4a5a2a},
 islands:{sky:0x9fd0f0,fog:[200,1500],hemi:[0xdcefff,0x4a7a5a,.95],sun:[0xfff6dd,.95],wat:0x1f6fb0,pal:[0x4a9a3a,0x5aaa44,0x3f8a34],low:0xe2d49a,rock:0x7d7a75,rl:70,sl:9e3,mil:0x56664a},
@@ -180,12 +182,26 @@ const target=reg(bxr,'bunker','t',3,18,9,17,6,[0x525d68,0x303b46],{missionTarget
 const cp={x:bx_,z:bz};
 return {phase:'approach',gate:0,lock:0,rocket:1,target,start:new T.Vector3(startX,startY,690),exit,rings,gates,ridgeTop,ridgeZ:-420,missileFired:0,enemyCP:cp};
 }
-function drop(x,z){const t=R()<.55?'hp':'fp',g=new T.Group();g.add(new T.Mesh(B,bm(t=='hp'?0x39ff6a:0xffa520)),bx(.5,1.9,.5,0xffffff,0,0,0));g.scale.setScalar(1.5);g.position.set(x,H(x,z)+3,z);scene.add(g);PU.push({g,t})}
+function drop(x,z){
+// rarity: green(hp)~32%, blue(ammo)~48%, red/black(rock)~15%, orange(fp)~5%
+const r=R();let t,col,stripe=0xffffff;
+if(r<.32){t='hp';col=0x39ff6a}
+else if(r<.80){t='ammo';col=0x3a9fff}
+else if(r<.95){t='rock';col=0x1a1a1a;stripe=0xcc2222}
+else{t='fp';col=0xffa520}
+const g=new T.Group();
+g.add(new T.Mesh(B,bm(col)));
+if(t==='rock'){g.add(bx(1.05,.35,1.05,stripe,0,.15,0));g.add(bx(1.05,.35,1.05,stripe,0,-.15,0))}
+g.add(bx(.5,1.9,.5,0xffffff,0,0,0));
+g.scale.setScalar(1.5);g.position.set(x,H(x,z)+3,z);scene.add(g);PU.push({g,t})}
 // ===== COLLISIONS: solid boxes [x,z,halfX,halfZ,bottom,top] =====
 const OB=[],CRASH={radius:2.2,safe:22,perSpeed:1.3,water:25,dmg:[.6,.8,1]};
 const solid=(x,z,hx,hz,y0,y1)=>OB.push([x,z,hx,hz,y0,y1]);
 let crashCd=0;
 const maxGl=()=>dif==2?3:2;
+const maxBullets=()=>[0,500,750,999][gl]||500;
+const maxRockets=()=>[0,6,10,16][gl]||6;
+let bullets=300,rockets=4;
 function crash(d,why){if(crashCd>0||inv>0||over)return;crashCd=.8;msg(why,1500,1);sfx('explosion',MIX.explosion*.5,.5,300);shake=2;hurt(d*CRASH.dmg[dif])}
 function hitBox(x,z,hx,hz,y0,y1){const r=CRASH.radius,ox=hx+r-Math.abs(pos.x-x),oz=hz+r-Math.abs(pos.z-z),top=y1+r-pos.y,bot=pos.y-y0+r;
 if(ox<=0||oz<=0||top<=0||bot<=0)return 0;const m=Math.min(ox,oz,top,bot);let sp;
@@ -253,10 +269,10 @@ for(const v of vills){for(let k=0;k<4;k++){const a=k*1.57+R()*.5,x=v.x+Math.cos(
 m.rotation.y=Math.PI/4;m.position.y=4.5;g.add(bx(6,3,6,L.b=='desert'?0xc9a97a:0xb08a5a,0,1.5,0),m);g.position.set(x,H(x,z),z);reg(g,'hut','h',2,3,2.5,3,2.5,[0xb08a5a,0x7a6a2a])}
 for(let k=0,n=3+R()*3|0;k<n;k++){const a=R()*6.28,r=R()*8,x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r,s=cc[R()*5|0],g=figure(s);
 const q=new T.Mesh(ICO,bm(0xffee55));q.scale.setScalar(.25);q.position.y=2.7;g.add(q);g.position.set(x,H(x,z),z);reg(g,'civ','c',1,.45,.95,.45,.95,[s,0xe0b090],{cp:v,state:0,tx:x,tz:z})}}
-if(L.m!='defend')for(let k=0;k<10;k++){const x=(R()-.5)*1500,z=(R()-.5)*1500;if(H(x,z)>1)drop(x,z)}
+if(L.m!='defend')for(let k=0;k<14;k++){const x=(R()-.5)*1500,z=(R()-.5)*1500;if(H(x,z)>1)drop(x,z)}
 TOT_C=E.filter(e=>e.team=='c').length;TOT_E=E.filter(e=>e.team=='e').length;TGT=tgtLeft=E.filter(e=>e.team=='t').length;
 quota=Math.max(1,Math.ceil(TOT_C*.6));tleft=L.time||0;baseHP=150;waveT=8;pwT=25;
-score=kills=lost=saved=cargo=0;hp=100;gl=L.m=='defend'?2:1;over=0;ft=0;inv=3;yaw=0;pit=0;pos.copy(spawnP());vel.set(0,0,0);if(L.m=='bunker'){bunkerMission.rocket=1;bunkerMission.phase='approach';}
+score=kills=lost=saved=cargo=0;hp=100;gl=L.m=='defend'?2:1;bullets=300;rockets=4;over=0;ft=0;inv=3;yaw=0;pit=0;pos.copy(spawnP());vel.set(0,0,0);if(L.m=='bunker'){bunkerMission.rocket=1;bunkerMission.phase='approach';}
 R=Math.random}
 
 // ===================== effects, audio =====================
@@ -314,6 +330,17 @@ function beginCinematic(i){const data=CINEMAS[i]||CINEMAS[0];cinema={data,t:0,in
 stopVoice();vo=new Audio(AUDIO_BASE+'voice'+(i+1)+'.mp3');applyMix();vo.play().catch(()=>{})}
 function endCinematic(){if(!cinema)return;cinema=null;stopVoice();$('cinema').style.display='none';if(L.m=='bunker'&&bunkerMission.target)bunkerMission.target.o.visible=false;heliM.visible=!!tp;pos.copy(spawnP());vel.set(0,0,0);yaw=0;pit=0;cam.fov=72;cam.updateProjectionMatrix();started=1;lock();msg('CLICK TO FLY  /  '+L.brief,6500)}
 function focusEntity(team){const a=E.filter(e=>e.team==team);if(!a.length)return null;return a.reduce((best,e)=>!best||e.o.position.distanceToSquared(pos)<best.o.position.distanceToSquared(pos)?e:best,null)}
+// pick the biggest group of a team that has a clear view: no hill or tree in the way
+function findShot(team){const a=E.filter(e=>e.team==team);if(!a.length)return null;
+const near=e=>a.filter(f=>f.o.position.distanceToSquared(e.o.position)<900).length;
+const list=a.map(e=>[near(e),e]).sort((x,y)=>y[0]-x[0]).slice(0,8);
+scene.updateMatrixWorld();const ray=new T.Raycaster();let best=null;
+for(const[,e]of list){const look=e.o.position.clone();look.y+=e.cy+.5;
+ for(const[r,h]of[[28,18],[20,28]])for(let k=0;k<10;k++){const ang=k*.628;let bad=0;
+  for(const d of[0,.25,.5]){const p=orbit(look,ang+d,r,h),v=look.clone().sub(p),len=v.length();ray.set(p,v.normalize());ray.far=len-2.5;if(ray.intersectObjects(LV,false).length)bad++}
+  if(!best||bad<best.bad)best={e,look,ang,r,h,bad};if(!bad)return best}}
+return best}
+function orbit(c,ang,r,h){const p=new T.Vector3(c.x+Math.sin(ang)*r,c.y+h,c.z+Math.cos(ang)*r);p.y=Math.max(p.y,G(p.x,p.z)+6);return p}
 function updateCinematic(dt){if(!cinema)return;if(vo&&!vo.paused&&!vo.ended&&vo.currentTime>0)cinema.t=vo.currentTime;else cinema.t+=dt;let sum=0,idx=0;for(;idx<cinema.data.shots.length;idx++){const q=cinema.data.shots[idx];if(cinema.t<sum+q.d)break;sum+=q.d}
 if(idx>=cinema.data.shots.length){endCinematic();return}
 const sh=cinema.data.shots[idx],u=cl((cinema.t-sum)/sh.d,0,1);if(idx!==cinema.index){cinema.index=idx;$('cradio').textContent='RADIO  /  '+sh.radio;$('ccaption').textContent=sh.caption;radioChime()}
@@ -323,11 +350,14 @@ if(sh.type=='fp'||sh.type=='follow'||sh.type=='wide'){
  const z=lerp(sh.z0??610,sh.z1??260,u),a=cinemaPath(z),b=cinemaPath(z-35);p=a.clone();look=b.clone().add(new T.Vector3(0,2,0));heliM.visible=sh.type!='fp';heliM.position.copy(a);heliM.rotation.set(0,Math.atan2(-(b.x-a.x),-(b.z-a.z)),0);heliM.rot.rotation.y=cinema.t*7;
  if(sh.type=='fp'){p.y+=.3;cam.fov=73;cam.position.copy(p);cam.lookAt(look)}else{cam.fov=sh.type=='wide'?58:64;cam.position.copy(a).add(new T.Vector3(0,sh.type=='wide'?55:24,sh.type=='wide'?95:42));cam.lookAt(a.clone().add(new T.Vector3(0,7,-20)))}
 }else if(sh.type=='carrier'||sh.type=='base'){
- const center=sh.type=='carrier'?new T.Vector3(0,15,0):new T.Vector3(0,G(0,0)+12,0);const ang=u*1.1+.3;p=center.clone().add(new T.Vector3(Math.sin(ang)*150,sh.type=='carrier'?75:65,Math.cos(ang)*150));look=center;heliM.visible=sh.type=='base';
+ const center=sh.type=='carrier'?new T.Vector3(0,15,0):new T.Vector3(0,G(0,0)+12,0);const ang=u*1.1+.3;p=center.clone().add(new T.Vector3(Math.sin(ang)*150,sh.type=='carrier'?75:65,Math.cos(ang)*150));look=center;cam.position.copy(p);heliM.visible=sh.type=='base';
+}else if((sh.type=='enemy'||sh.type=='civilian')&&(cinema.view&&cinema.view.i==idx||E.some(e=>e.team==(sh.type=='enemy'?'e':'c')))){
+ if(!cinema.view||cinema.view.i!==idx)cinema.view=Object.assign({i:idx},findShot(sh.type=='enemy'?'e':'c'));
+ const v=cinema.view;look=v.look;p=orbit(look,v.ang+u*.5,v.r,v.h);cam.fov=48;heliM.visible=false;cam.position.copy(p);
 }else if(sh.type=='enemy'||sh.type=='civilian'||sh.type=='bunker'){
  let e=sh.type=='enemy'?focusEntity('e'):sh.type=='civilian'?focusEntity('c'):focusEntity('t');let center=e?e.o.position.clone():cinemaPath(sh.type=='bunker'?-590:250);if(sh.type=='bunker'&&bunkerMission.target)bunkerMission.target.o.visible=true;
- const a=u*1.5+.4;p=center.clone().add(new T.Vector3(Math.sin(a)*65,sh.type=='bunker'?42:34,Math.cos(a)*65));look=center.clone().add(new T.Vector3(0,e?e.cy:4,0));heliM.visible=false;
-}else{p=cinemaPath(350);look=cinemaPath(250);heliM.visible=false}
+ const a=u*1.5+.4;p=center.clone().add(new T.Vector3(Math.sin(a)*65,sh.type=='bunker'?42:34,Math.cos(a)*65));look=center.clone().add(new T.Vector3(0,e?e.cy:4,0));cam.fov=64;cam.position.copy(p);heliM.visible=false;
+}else{p=cinemaPath(350);look=cinemaPath(250);cam.position.copy(p);heliM.visible=false}
 cam.fov=cam.fov||72;cam.updateProjectionMatrix();cam.lookAt(look);cam.updateMatrixWorld();
 }
 $('skipcin').onclick=endCinematic;
@@ -370,8 +400,9 @@ const dist=p.distanceTo(pos);shake=Math.max(shake,cl(1-dist/250,0,1)*2.5);sfx('e
 for(const e of E.slice()){const q=e.o.position,dx=Math.max(Math.abs(p.x-q.x)-e.hx,0),dy=Math.max(Math.abs(p.y-q.y-e.cy)-e.hy,0),dz=Math.max(Math.abs(p.z-q.z)-e.hz,0),d=Math.hypot(dx,dy,dz);
 const m=d<3?4:d<BR*.5?2:d<BR?1:0;if(m)dmg(e,m,p)}}
 function aim(sd){const m=heliM.localToWorld(new T.Vector3(sd*1.4,-1,-3.4)),d=new T.Vector3();cam.getWorldDirection(d);return[m,cam.position.clone().addScaledVector(d,400).sub(m).normalize()]}
-function shootGun(){const[m,d]=aim(side);side=-side;d.add(rv(.012)).normalize();const b=new T.Mesh(B,bm(0xffe066));b.scale.set(.12,.12,2.4);b.position.copy(m);b.lookAt(m.clone().add(d));scene.add(b);PB.push({m:b,v:d.multiplyScalar(380).add(vel),t:0});sfx('gun',MIX.gun,.05,1800)}
+function shootGun(){if(bullets<=0)return;bullets--;const[m,d]=aim(side);side=-side;d.add(rv(.012)).normalize();const b=new T.Mesh(B,bm(0xffe066));b.scale.set(.12,.12,2.4);b.position.copy(m);b.lookAt(m.clone().add(d));scene.add(b);PB.push({m:b,v:d.multiplyScalar(380).add(vel),t:0});sfx('gun',MIX.gun,.05,1800)}
 function shootMis(){if(L.m=='bunker'){if(bunkerMission.phase!=='attack'){msg('TARGET NOT ACQUIRED — CLEAR THE RIDGE',1800,1);return}if(bunkerMission.rocket<=0){msg('NO ROCKETS REMAINING — GUNS ONLY',1800,1);return}bunkerMission.rocket=0;bunkerMission.missileFired=1}
+else{if(rockets<=0)return;rockets--}
 const sd=L.m=='bunker'?[1]:[[1],[1,-1],[1,-1,0]][gl-1];for(const s of sd){const[m,d]=aim(s);d.add(rv(.01)).normalize();const g=new T.Group();g.add(new T.Mesh(MG,mat(0xd8d8d8)));const f=new T.Mesh(ICO,bm(0xffaa33));f.scale.setScalar(.45);f.position.z=-1.3;g.add(f);
 g.position.copy(m);g.lookAt(m.clone().add(d));scene.add(g);MIS.push({m:g,v:d.multiplyScalar(170).add(vel),t:0,missionRocket:L.m=='bunker'})}sfx('missile',MIX.missile,.25,900)}
 function tracer(from,d,sp,dmgv,base){const m=bx(.25,.25,2.2,0xff5533,0,0,0);m.material=bm(0xff5533);m.position.copy(from);m.lookAt(from.clone().add(d));scene.add(m);EP.push({m,v:d.multiplyScalar(sp),dmg:dmgv,t:0,base})}
@@ -433,6 +464,10 @@ function updateDiag(){
   const mg=maxGl();
   glEl.style.width=(gl/mg*100)+'%';
   glv.textContent=gl+'/'+mg;
+  const mb=maxBullets(),mr=maxRockets();
+  const aEl=$('d-ammo'),av=$('d-ammov'),rEl=$('d-rkt'),rv_=$('d-rktv');
+  if(aEl){aEl.style.width=(Math.min(1,bullets/mb)*100)+'%';aEl.style.background=bullets<mb*.15?'#f44':bullets<mb*.4?'#fc4':'#3a9fff';av.textContent=bullets}
+  if(rEl){rEl.style.width=(Math.min(1,rockets/mr)*100)+'%';rEl.style.background=rockets<=0?'#f44':rockets<=2?'#fc4':'#cc3333';rv_.textContent=rockets+'/'+mr}
   // part classes
   const set=(id,cls)=>{const el=$(id);if(el)el.setAttribute('class',cls)};
   const bodyCls=hpc>60?'part-ok':hpc>30?'part-warn':'part-bad';
@@ -475,8 +510,8 @@ cam.position.x+=(R()-.5)*shake;cam.position.y+=(R()-.5)*shake;
 if(L.night){SL.position.copy(pos);SL.target.position.copy(pos).addScaledVector(dv,120);SL.target.updateMatrixWorld()}
 heliM.visible=!!tp;heliM.position.copy(pos);heliM.rotation.set(landed?0:-fv/70*.12,yaw,landed?0:-sv_/70*.25);heliM.rot.rotation.y+=dt*(landed?12:35);
 cam.updateMatrixWorld();heliM.updateMatrixWorld();gcd-=dt;mcd-=dt;
-if((btn[0]||keys.KeyF)&&gcd<=0){gcd=[.09,.07,.055][gl-1];shootGun()}
-if((btn[2]||keys.KeyE)&&mcd<=0){mcd=[1.2,.9,.7][gl-1];shootMis()}
+if((btn[0]||keys.KeyF)&&gcd<=0){if(bullets>0){gcd=[.09,.07,.055][gl-1];shootGun()}else if(!mdt||tm-mdt>1.2){msg('OUT OF BULLETS',1200,1);mdt=tm}}
+if((btn[2]||keys.KeyE)&&mcd<=0){const canMis=L.m=='bunker'?bunkerMission.rocket>0:rockets>0;if(canMis){mcd=[1.2,.9,.7][gl-1];shootMis()}else if(L.m!='bunker'&&(!mdt||tm-mdt>1.2)){msg('OUT OF ROCKETS',1200,1);mdt=tm}}
 const bd=Math.hypot(pos.x,pos.z),m=L.m;
 if(landed&&bd<baseR){if(cargo>0){dropT-=dt;if(dropT<=0){dropT=.45;cargo--;saved++;score+=150;msg('Civilian delivered  +150',1500)}}hp=Math.min(100,hp+12*dt);if(tailHit||fuelHit){fixT+=dt;if(fixT>CRIT.repair){clearFaults();msg('FIELD REPAIRS COMPLETE',2000)}}}else fixT=0;
 if(m=='defend'||m=='evac')tleft-=dt;
@@ -515,7 +550,12 @@ if(!go){e.wt-=dt;if(e.wt<=0){e.wt=3+R()*5;const a=R()*6.28,r=R()*12;e.tx=e.cp.x+
 if(landed&&cargo<10&&Math.hypot(dx,dz)<60)e.state=1}
 p.y=H(p.x,p.z)+(e.state?Math.abs(Math.sin(tm*10))*.2:0)}}
 for(let i=PU.length-1;i>=0;i--){const u=PU[i];u.g.rotation.y+=dt*2;u.g.position.y=H(u.g.position.x,u.g.position.z)+3+Math.sin(tm*3);
-if(u.g.position.distanceTo(pos)<8){scene.remove(u.g);PU.splice(i,1);if(u.t=='hp'){hp=Math.min(100,hp+40);msg('+ HULL REPAIRED',1800)}else{gl=Math.min(maxGl(),gl+1);msg('FIREPOWER LEVEL '+gl,2200)}}}
+if(u.g.position.distanceTo(pos)<8){scene.remove(u.g);PU.splice(i,1);
+if(u.t=='hp'){hp=Math.min(100,hp+40);msg('+ HULL REPAIRED',1800)}
+else if(u.t=='ammo'){const before=bullets;bullets=Math.min(maxBullets(),bullets+100);msg('+'+(bullets-before)+' BULLETS  ('+bullets+'/'+maxBullets()+')',1800)}
+else if(u.t=='rock'){const add=2;rockets=Math.min(maxRockets(),rockets+add);msg('+ ROCKETS  ('+rockets+'/'+maxRockets()+')',1800)}
+else if(u.t=='fp'){if(gl<maxGl()){gl++;bullets=Math.min(maxBullets(),bullets+50);rockets=Math.min(maxRockets(),rockets+1);msg('FIREPOWER LEVEL '+gl+'  (+ammo bonus)',2200)}else{bullets=Math.min(maxBullets(),bullets+80);rockets=Math.min(maxRockets(),rockets+2);msg('MAX FIREPOWER — AMMO REFILLED',2000)}}
+}}
 for(let i=PB.length-1;i>=0;i--){const o=PB[i],p=o.m.position;let end=o.t>1.4,h;o.t+=dt;
 for(let s=0;s<4&&!end;s++){p.addScaledVector(o.v,dt/4);if(p.y<H(p.x,p.z)){end=1;part(p,new T.Vector3(0,4,0),1,.5,0x6a5a3a,'s')}else if(h=hitTest(p,.5)){end=1;part(p,rv(6),.8,.3,0xffd23f,'f');if(L.m=='bunker'&&h.type=='bunker')msg('ARMORED TARGET — USE YOUR ROCKET',1600,1);else dmg(h,[1,1.4,2][gl-1],p)}}
 if(end){scene.remove(o.m);PB.splice(i,1)}}
